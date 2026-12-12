@@ -1,5 +1,12 @@
 # DENS CO. — Premium Denim Store
 
+DENS CO. adalah project UAS dari Kelompok 4 yang beranggotakan:
+- Akmal
+- Devan
+- Fajar
+- Rizki
+- Robby
+
 Full-stack starter e-commerce built with PHP Native + MySQL for XAMPP.
 
 ## Requirements
