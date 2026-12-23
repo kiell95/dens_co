@@ -28,7 +28,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $address = trim($_POST['address'] ?? '');
     $city    = trim($_POST['city'] ?? '');
     $code    = trim($_POST['postal_code'] ?? '');
-    $voucher = trim($_POST['voucher'] ?? '');
 
     if (!$name || !$phone || !$address || !$city) {
         flash('error', 'Lengkapi alamat pengiriman.');
@@ -82,52 +81,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            // 2. Diskon voucher (opsional)
-            $discount = 0;
-            if ($voucher !== '') {
-                $v = $pdo->prepare(
-                    "SELECT * FROM vouchers
-                     WHERE code=? AND is_active=1 AND (expires_at IS NULL OR expires_at>=CURDATE())
-                     FOR UPDATE"
-                );
-                $v->execute([$voucher]);
-                $v = $v->fetch();
-
-                if (!$v) {
-                    throw new UserError('Kode voucher tidak valid atau sudah kedaluwarsa.');
-                }
-                if ($subtotal < $v['min_purchase']) {
-                    throw new UserError('Minimal belanja untuk voucher ini ' . rupiah((int)$v['min_purchase']) . '.');
-                }
-                if ((int)$v['usage_limit'] > 0 && (int)$v['used_count'] >= (int)$v['usage_limit']) {
-                    throw new UserError('Kuota voucher ini sudah habis.');
-                }
-
-                $discount = $v['type'] === 'percent'
-                    ? min($subtotal * $v['value'] / 100, $v['max_discount'] ?: $subtotal)
-                    : min($v['value'], $subtotal);
-                $discount = (int)round(min($discount, $subtotal));
-
-                $pdo->prepare("UPDATE vouchers SET used_count=used_count+1 WHERE id=?")->execute([$v['id']]);
-            }
-
-            // 3. Ongkir & total
+            // 2. Ongkir & total
             $shipping = $subtotal >= 1500000 ? 0 : SHIPPING_FEE;
-            $total    = max(0, $subtotal - $discount + $shipping);
+            $total    = $subtotal + $shipping;
 
-            // 4. Simpan order
+            // 3. Simpan order
             $ins = $pdo->prepare(
-                "INSERT INTO orders(user_id,order_number,recipient,phone,address,city,postal_code,subtotal,discount,shipping,total,status)
-                 VALUES(?,?,?,?,?,?,?,?,?,?,?,'waiting_payment')"
+                "INSERT INTO orders(user_id,order_number,recipient,phone,address,city,postal_code,subtotal,shipping,total,status)
+                 VALUES(?,?,?,?,?,?,?,?,?,?,'waiting_payment')"
             );
             $number = 'DCO-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
             $ins->execute([
                 current_user()['id'], $number, $name, $phone, $address, $city, $code,
-                $subtotal, $discount, $shipping, $total,
+                $subtotal, $shipping, $total,
             ]);
             $oid = (int)$pdo->lastInsertId();
 
-            // 5. Simpan item & kurangi stok
+            // 4. Simpan item & kurangi stok
             $oi = $pdo->prepare(
                 "INSERT INTO order_items(order_id,product_id,variant_id,product_name,size,fit,price,qty)
                  VALUES(?,?,?,?,?,?,?,?)"
@@ -196,10 +166,6 @@ require __DIR__ . '/includes/header.php';
             <div class="form-row">
                 <label>POSTAL CODE</label>
                 <input class="field" name="postal_code">
-            </div>
-            <div class="form-row">
-                <label>VOUCHER CODE (OPTIONAL)</label>
-                <input class="field" name="voucher">
             </div>
 
             <button class="btn" type="submit">Place order</button>

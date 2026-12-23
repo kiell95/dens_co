@@ -61,10 +61,7 @@ require __DIR__ . '/includes/header.php';
 <div class="page-wrap">
     <div class="eyebrow">Order detail</div>
     <h1 class="page-title"><?= e($o['order_number']) ?></h1>
-    <p><span class="status"><?= e(order_status_label($o['status'])) ?></span></p>
-
-    <div class="cart-layout">
-        <div>
+   <p><span class="status <?= order_status_class($o['status']) ?>"><?= e(order_status_label($o['status'])) ?></span></p>
             <h3>Items</h3>
             <table class="table">
                 <thead>

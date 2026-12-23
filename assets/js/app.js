@@ -20,3 +20,16 @@ document.querySelectorAll('form[data-confirm-cancel]').forEach((form) => {
         }
     });
 });
+
+// Filter Shop: langsung diterapkan saat pilihan diganti
+document.querySelectorAll('[data-auto-submit]').forEach((el) => {
+    el.addEventListener('change', () => el.form.submit());
+});
+
+const msgs = document.querySelectorAll('#announce .msg');
+let i = 0;
+setInterval(() => {
+    msgs[i].classList.remove('is-active');
+    i = (i + 1) % msgs.length;
+    msgs[i].classList.add('is-active');
+}, 1500); 

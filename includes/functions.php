@@ -116,13 +116,23 @@ function cart_count(): int
 function order_status_label(string $s): string
 {
     return [
-        'pending'         => 'Pending',
         'waiting_payment' => 'Menunggu Konfirmasi',
         'processing'      => 'Diproses',
         'shipped'         => 'Dikirim',
         'completed'       => 'Selesai',
         'cancelled'       => 'Dibatalkan',
     ][$s] ?? $s;
+}
+
+function order_status_class(string $s): string
+{
+    return [
+        'waiting_payment' => 'status-waiting',
+        'processing'      => 'status-processing',
+        'shipped'         => 'status-shipped',
+        'completed'       => 'status-completed',
+        'cancelled'       => 'status-cancelled',
+    ][$s] ?? '';
 }
 
 /**

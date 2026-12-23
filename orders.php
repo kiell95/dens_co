@@ -12,8 +12,7 @@ $page_title = 'My orders';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="page-wrap">
-    <div class="eyebrow">Your DENS CO. account</div>
-    <h1 class="page-title">Order history</h1>
+    <h1 class="page-title">Status Pesanan</h1>
 
     <?php if (!$orders): ?>
         <div class="empty">
@@ -23,8 +22,8 @@ require __DIR__ . '/includes/header.php';
         <table class="table">
             <thead>
                 <tr>
-                    <th>Order</th>
-                    <th>Date</th>
+                    <th>No. Order</th>
+                    <th>Tanggal</th>
                     <th>Total</th>
                     <th>Status</th>
                     <th></th>
@@ -36,8 +35,8 @@ require __DIR__ . '/includes/header.php';
                         <td><?= e($o['order_number']) ?></td>
                         <td><?= date('d M Y', strtotime($o['created_at'])) ?></td>
                         <td><?= rupiah((int)$o['total']) ?></td>
-                        <td><span class="status"><?= e(order_status_label($o['status'])) ?></span></td>
-                        <td><a href="<?= BASE_URL ?>/order.php?id=<?= (int)$o['id'] ?>"><u>Details</u></a></td>
+                       <td><span class="status <?= order_status_class($o['status']) ?>"><?= e(order_status_label($o['status'])) ?></span></td>
+                        <td><a href="<?= BASE_URL ?>/order.php?id=<?= (int)$o['id'] ?>"><u>Detail</u></a></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

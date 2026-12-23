@@ -24,6 +24,39 @@ if ($category !== '') {
     $params[] = $category;
 }
 
+// Ukuran yang tersedia, mengikuti kategori yang dipilih
+$sizeSql = "SELECT DISTINCT v.size
+            FROM variants v JOIN products p ON p.id=v.product_id
+            WHERE p.is_active=1 AND v.stock>0";
+if ($category !== '') {
+    $sizeSql .= " AND p.category=?";
+}
+$st = $pdo->prepare($sizeSql);
+$st->execute($category !== '' ? [$category] : []);
+$sizes = $st->fetchAll(PDO::FETCH_COLUMN);
+
+// Kelompokkan: angka = celana, huruf = atasan
+$letterOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+$groups = ['Celana' => [], 'Atasan' => [], 'Lainnya' => []];
+foreach ($sizes as $sz) {
+    if (is_numeric($sz)) {
+        $groups['Celana'][] = $sz;
+    } elseif (in_array(strtoupper($sz), $letterOrder, true)) {
+        $groups['Atasan'][] = $sz;
+    } else {
+        $groups['Lainnya'][] = $sz;
+    }
+}
+sort($groups['Celana'], SORT_NUMERIC);
+usort($groups['Atasan'], fn($a, $b) =>
+    array_search(strtoupper($a), $letterOrder) <=> array_search(strtoupper($b), $letterOrder));
+$groups = array_filter($groups);
+
+// Ukuran lama diabaikan jika tidak ada di kategori yang baru dipilih
+if ($size !== '' && !in_array($size, $sizes, true)) {
+    $size = '';
+}
+
 if ($size !== '') {
     $sql .= " AND EXISTS (SELECT 1 FROM variants v WHERE v.product_id=products.id AND v.size=? AND v.stock>0)";
     $params[] = $size;
@@ -35,45 +68,41 @@ $st = $pdo->prepare($sql);
 $st->execute($params);
 $products = $st->fetchAll();
 
-// Daftar ukuran yang tersedia untuk dropdown filter
-$sizes = $pdo->query(
-    "SELECT DISTINCT v.size
-     FROM variants v JOIN products p ON p.id=v.product_id
-     WHERE p.is_active=1 AND v.stock>0
-     ORDER BY v.size"
-)->fetchAll(PDO::FETCH_COLUMN);
-
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="page-wrap">
     <div class="page-heading">
         <div>
             <div class="eyebrow">DENS CO. collection</div>
-            <h1 class="page-title">Shop all</h1>
-            <p class="section-sub">Find your everyday denim essential.</p>
+            <h1 class="page-title">Semua Produk</h1>
+            <p class="section-sub">Temukan denim yang cocok untuk gayamu.</p>
         </div>
-        <span class="muted"><?= count($products) ?> products</span>
+        <span class="muted"><?= count($products) ?> produk</span>
     </div>
 
     <form class="filters" method="get">
-        <input class="field filter-field" name="q" placeholder="Search products..." value="<?= e($q) ?>">
+        <input class="field filter-field" name="q" placeholder="Cari produk..." value="<?= e($q) ?>">
 
-        <select class="filter-field" name="category">
-            <option value="">All categories</option>
+        <select class="filter-field" name="category" data-auto-submit>
+            <option value="">Kategori</option>
             <?php foreach (['Jeans', 'Jackets', 'Shirts', 'Accessories'] as $c): ?>
                 <option <?= $category === $c ? 'selected' : '' ?>><?= $c ?></option>
             <?php endforeach; ?>
         </select>
 
-        <select class="filter-field" name="size">
-            <option value="">All sizes</option>
-            <?php foreach ($sizes as $sz): ?>
-                <option <?= $size === $sz ? 'selected' : '' ?>><?= e($sz) ?></option>
+        <select class="filter-field" name="size" data-auto-submit>
+            <option value="">Ukuran</option>
+            <?php foreach ($groups as $label => $list): ?>
+                <optgroup label="<?= $label ?>">
+                    <?php foreach ($list as $sz): ?>
+                        <option <?= $size === $sz ? 'selected' : '' ?>><?= e($sz) ?></option>
+                    <?php endforeach; ?>
+                </optgroup>
             <?php endforeach; ?>
         </select>
 
-        <button class="btn" type="submit">Filter</button>
-        <a class="btn btn-outline" href="<?= BASE_URL ?>/shop.php">Reset</a>
+        <noscript><button class="btn" type="submit">Filter</button></noscript>
+        <a class="btn btn-outline" href="<?= BASE_URL ?>/shop.php">Hapus filter</a>
     </form>
 
     <div class="product-grid">
